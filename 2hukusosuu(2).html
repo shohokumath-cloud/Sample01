@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>複素数マスター</title>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --success-color: #28a745;
+            --success-bg: #d4edda;
+            --danger-color: #dc3545;
+            --danger-bg: #f8d7da;
+            --neutral-bg: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #eef2f5;
+            margin: 0;
+            padding: 10px 20px; /* 上下の余白を小さく */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* 画面の上部に詰める */
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            max-width: 1000px; /* PC向けに幅を拡大 */
+            width: 100%;
+            padding: 25px;
+            box-sizing: border-box;
+            display: flex; /* 左右2カラム化 */
+            gap: 30px;
+            margin-top: 5px; /* 上部への極限の詰め */
+        }
+
+        /* 左カラム：問題と操作 */
+        .left-column {
+            flex: 1;
+            max-width: 460px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 右カラム：結果と解説 */
+        .right-column {
+            flex: 1;
+            background-color: var(--neutral-bg);
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 25px;
+            box-sizing: border-box;
+            min-height: 490px; /* 左カラムと高さを合わせてガタつきを完全防止 */
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            transition: all 0.3s ease;
+        }
+
+        .right-column.active-correct {
+            border: 2px solid var(--success-color);
+            background-color: var(--success-bg);
+        }
+
+        .right-column.active-incorrect {
+            border: 2px solid var(--danger-color);
+            background-color: var(--danger-bg);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 24px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        .progress-bar {
+            background-color: #e0e0e0;
+            border-radius: 6px;
+            height: 8px;
+            width: 100%;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background-color: var(--primary-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .status-text {
+            text-align: right;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        /* 2列配置の入力補助キーボード */
+        .input-helper {
+            margin-bottom: 15px;
+            background-color: #fff;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .helper-row {
+            display: grid;
+            gap: 6px;
+        }
+
+        .row-1 {
+            grid-template-columns: repeat(9, 1fr);
+        }
+
+        .row-2 {
+            grid-template-columns: repeat(7, 1fr);
+        }
+
+        .helper-btn {
+            background-color: #ffffff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 10px 0;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.1s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .helper-btn:active {
+            background-color: #e0e0e0;
+        }
+
+        .helper-btn.symbol {
+            background-color: #fff3cd;
+            border-color: #ffeba4;
+            color: #856404;
+        }
+
+        .helper-btn.action {
+            background-color: #6c757d;
+            color: white;
+            font-size: 13px;
+        }
+
+        /* 問題表示エリア */
+        .card {
+            background-color: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            font-size: 22px;
+            margin-bottom: 15px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .instruction {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 10px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        /* 解答エリア */
+        .answer-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-field-div {
+            width: 100%;
+            min-height: 54px;
+            padding: 10px;
+            font-size: 22px;
+            text-align: center;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn-submit {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            opacity: 0.9;
+        }
+
+        /* 右カラム内：プレースホルダー・解説の装飾 */
+        .placeholder-text {
+            color: #888;
+            text-align: center;
+            font-size: 16px;
+            margin: auto;
+            line-height: 1.6;
+        }
+
+        .result-message {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-bottom: 2px solid rgba(0,0,0,0.1);
+            padding-bottom: 10px;
+        }
+
+        .explanation-box {
+            font-size: 16px;
+            line-height: 1.7;
+            color: #333;
+        }
+
+        .explanation-title {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #111;
+        }
+
+        /* リザルト画面（全問終了時） */
+        .result-screen {
+            display: none;
+            text-align: center;
+            width: 100%;
+            padding: 40px 0;
+        }
+
+        .result-title {
+            font-size: 32px;
+            color: var(--success-color);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-container">
+    
+    <div class="left-column" id="quiz-left">
+        <h1>複素数マスター</h1>
+        <div class="status-text">問題 <span id="current-idx">1</span> / 30</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        
+        <div class="instruction">【問題】次の数を $i$ を使って表しなさい。</div>
+
+        <div class="input-helper">
+            <div class="helper-row row-1">
+                <button class="helper-btn" onclick="pressKey('1')">1</button>
+                <button class="helper-btn" onclick="pressKey('2')">2</button>
+                <button class="helper-btn" onclick="pressKey('3')">3</button>
+                <button class="helper-btn" onclick="pressKey('4')">4</button>
+                <button class="helper-btn" onclick="pressKey('5')">5</button>
+                <button class="helper-btn" onclick="pressKey('6')">6</button>
+                <button class="helper-btn" onclick="pressKey('7')">7</button>
+                <button class="helper-btn" onclick="pressKey('8')">8</button>
+                <button class="helper-btn" onclick="pressKey('9')">9</button>
+            </div>
+            <div class="helper-row row-2">
+                <button class="helper-btn" onclick="pressKey('0')">0</button>
+                <button class="helper-btn symbol" onclick="pressKey('√')">√</button>
+                <button class="helper-btn symbol" onclick="pressKey('i')">i</button>
+                <button class="helper-btn symbol" onclick="pressKey('±')">±</button>
+                <button class="helper-btn symbol" onclick="pressKey('－')">－</button>
+                <button class="helper-btn action" onclick="pressBackspace()">消去</button>
+                <button class="helper-btn action" onclick="pressClear()">C</button>
+            </div>
+        </div>
+
+        <div class="card" id="question-card">
+            <span id="question-text">\( \sqrt{-2} \)</span>
+        </div>
+
+        <div class="answer-area">
+            <div id="answer-display" class="input-field-div">\( \quad \)</div>
+            <button id="action-btn" class="btn-submit" onclick="checkAnswer()">まる付け</button>
+        </div>
+    </div>
+
+    <div class="right-column" id="quiz-right">
+        <div id="right-content" class="placeholder-text">
+            まる付けボタンを押すと、<br>ここに判定結果とTeX解説が表示されます。
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+        <div class="result-title">🎉 素晴らしい！ 🎉</div>
+        <p style="font-size: 20px;">すべての問題をクリアしました！<br>これで複素数の基本はバッチリです。</p>
+        <button class="btn-submit" onclick="resetQuiz()" style="margin-top: 20px; width: 300px;">もう一度挑戦する</button>
+    </div>
+</div>
+
+<script>
+    // 30問のデータ
+    const problems = [
+        { q: "\\( \\sqrt{-2} \\)", a: "√2i", exp: "$\\sqrt{-2} = \\sqrt{2} \\times \\sqrt{-1} = \\sqrt{2}i$ となります。<br>ルートの中のマイナスを $i$ に変えて、ルートの外に出すのが基本です。$\\sqrt{2}$ はこれ以上簡単にならないので、そのまま $i$ をつけます。" },
+        { q: "\\( \\sqrt{-3} \\)", a: "√3i", exp: "$\\sqrt{-3} = \\sqrt{3} \\times \\sqrt{-1} = \\sqrt{3}i$ となります。<br>根号（ルート）の中のマイナスを $i$ に変えて外へ出します。$i$ はルートの中に入らないように注意しましょう。" },
+        { q: "\\( \\sqrt{-5} \\)", a: "√5i", exp: "$\\sqrt{-5} = \\sqrt{5}i$ となります。<br>負の数の平方根の性質 $\\sqrt{-a} = \\sqrt{a}i$ （$a > 0$）をそのまま使う基本問題です。" },
+        { q: "\\( \\sqrt{-7} \\)", a: "√7i", exp: "$\\sqrt{-7} = \\sqrt{7}i$ となります。<br>ルートの中にある「 $-$ 」を $i$ に変換して、ルートの右後ろにくっつけます。" },
+        { q: "\\( \\sqrt{-4} \\)", a: "2i", exp: "$\\sqrt{-4} = \\sqrt{4}i = 2i$ となります。<br>$\\sqrt{4}$ は整数 $2$ に直すことができるので、$\\sqrt{4}i$ のままにせず、必ず $2i$ まで形をきれいにしましょう。" },
+        { q: "\\( \\sqrt{-9} \\)", a: "3i", exp: "$\\sqrt{-9} = \\sqrt{9}i = 3i$ となります。<br>$9 = 3^2$ なので、$\\sqrt{9} = 3$ です。整数に変形してから $i$ をつけます。" },
+        { q: "\\( \\sqrt{-16} \\)", a: "4i", exp: "$\\sqrt{-16} = \\sqrt{16}i = 4i$ となります。<br>$16$ は $4$ の2乗です。ルートを外して整数にするのを忘れないようにしましょう。" },
+        { q: "\\( \\sqrt{-25} \\)", a: "5i", exp: "$\\sqrt{-25} = \\sqrt{25}i = 5i$ となります。<br>$\\sqrt{25}$ は $5$ になります。このようにルートの中が平方数（2乗の数）のときは整数に直します。" },
+        { q: "\\( \\sqrt{-36} \\)", a: "6i", exp: "$\\sqrt{-36} = \\sqrt{36}i = 6i$ となります。<br>$\\sqrt{-36} = \\sqrt{36}\\sqrt{-1} = 6i$ の手順で変形します。" },
+        { q: "\\( \\sqrt{-49} \\)", a: "7i", exp: "$\\sqrt{-49} = \\sqrt{49}i = 7i$ となります。<br>$49$ は $7$ の2乗なので、ルートが綺麗に外れます。" },
+        { q: "\\( \\sqrt{-64} \\)", a: "8i", exp: "$\\sqrt{-64} = \\sqrt{64}i = 8i$ となります。<br>$8 \\times 8 = 64$ です。一歩ずつ確実に整数へ直しましょう。" },
+        { q: "\\( \\sqrt{-81} \\)", a: "9i", exp: "$\\sqrt{-81} = \\sqrt{81}i = 9i$ となります。<br>$\\sqrt{81}$ は $9$ です。九九を意識するとスムーズです。" },
+        { q: "\\( \\sqrt{-100} \\)", a: "10i", exp: "$\\sqrt{-100} = \\sqrt{100}i = 10i$ となります。<br>$100$ は $10$ の2乗なので、ルートの外は $10$ になります。" },
+        { q: "\\( \\sqrt{-8} \\)", a: "2√2i", exp: "$\\sqrt{-8} = \\sqrt{8}i = 2\\sqrt{2}i$ となります。<br>$\\sqrt{8} = \\sqrt{4 \\times 2} = 2\\sqrt{2}$ のように、ルートの中身をできるだけ簡単な形（$b\\sqrt{c}$）に変形してから $i$ をつけます。" },
+        { q: "\\( \\sqrt{-12} \\)", a: "2√3i", exp: "$\\sqrt{-12} = \\sqrt{12}i = 2\\sqrt{3}i$ となります。<br>$\\sqrt{12} = \\sqrt{4 \\times 3} = 2\\sqrt{3}$ です。中学校で習ったルートの簡素化と、高校の虚数 $i$ の組み合わせです。" },
+        { q: "\\( \\sqrt{-18} \\)", a: "3√2i", exp: "$\\sqrt{-18} = \\sqrt{18}i = 3\\sqrt{2}i$ となります。<br>$\\sqrt{18} = \\sqrt{9 \\times 2} = 3\\sqrt{2}$ と変形できます。ルートの中の「2乗のペア」を外に出しましょう。" },
+        { q: "\\( \\sqrt{-20} \\)", a: "2√5i", exp: "$\\sqrt{-20} = \\sqrt{20}i = 2\\sqrt{5}i$ となります。<br>$\\sqrt{20} = \\sqrt{4 \\times 5} = 2\\sqrt{5}$ です。落ち着いて変形しましょう。" },
+        { q: "\\( \\sqrt{-24} \\)", a: "2√6i", exp: "$\\sqrt{-24} = \\sqrt{24}i = 2\\sqrt{6}i$ となります。<br>$\\sqrt{24} = \\sqrt{4 \\times 6} = 2\\sqrt{6}$ です。$i$ は必ずルート全体の後ろにつけます。" },
+        { q: "\\( \\sqrt{-27} \\)", a: "3√3i", exp: "$\\sqrt{-27} = \\sqrt{27}i = 3\\sqrt{3}i$ となります。<br>$\\sqrt{27} = \\sqrt{9 \\times 3} = 3\\sqrt{3}$ です。定期考査でも非常によく狙われる変形です。" },
+        { q: "\\( \\sqrt{-28} \\)", a: "2√7i", exp: "$\\sqrt{-28} = \\sqrt{28}i = 2\\sqrt{7}i$ となります。<br>$\\sqrt{28} = \\sqrt{4 \\times 7} = 2\\sqrt{7}$ となります。一見難しそうですが、仕組みは同じです。" },
+        { q: "\\( \\sqrt{-32} \\)", a: "4√2i", exp: "$\\sqrt{-32} = \\sqrt{32}i = 4\\sqrt{2}i$ となります。<br>$\\sqrt{32} = \\sqrt{16 \\times 2} = 4\\sqrt{2}$ です。$2\\sqrt{8}$ のように中身がさらに小さくできる形にならないよう注意です。" },
+        { q: "\\( \\sqrt{-45} \\)", a: "3√5i", exp: "$\\sqrt{-45} = \\sqrt{45}i = 3\\sqrt{5}i$ となります。<br>$\\sqrt{45} = \\sqrt{9 \\times 5} = 3\\sqrt{5}$ と変形できます。" },
+        { q: "\\( \\sqrt{-50} \\)", a: "5√2i", exp: "$\\sqrt{-50} = \\sqrt{50}i = 5\\sqrt{2}i$ となります。<br>$\\sqrt{50} = \\sqrt{25 \\times 2} = 5\\sqrt{2}$ です。ハーフ（50）ときたら $5\\sqrt{2}$ と瞬時に出せるようになると強いです。" },
+        { q: "\\( -2 \\) の平方根", a: "±√2i", exp: "「$-2$ の平方根」とは、**2乗して $-2$ になる数**のことです。<br>これは $\\pm\\sqrt{-2}$ のことなので、答えは $\\pm\\sqrt{2}i$ と、必ずプラスとマイナスの両方（$\\pm$）が必要になります。単に $\\sqrt{-2}$ と書かれた問題との違いを意識しましょう。" },
+        { q: "\\( -5 \\) の平方根", a: "±√5i", exp: "「$-5$ の平方根」なので、$\\pm\\sqrt{-5}$ を計算して $\\pm\\sqrt{5}i$ となります。<br>「〜の平方根」と日本語で聞かれたら、答えに $\\pm$ がつく、と覚えておきましょう。" },
+        { q: "\\( -4 \\) の平方根", a: "±2i", exp: "「$-4$ の平方根」なので、まずは $\\pm\\sqrt{-4}$ と考えます。<br>$\\sqrt{-4} = 2i$ なので、合わせて $\\pm2i$ となります。$\\pm$ のつけ忘れと、ルートの外し忘れの2つに気をつけましょう。" },
+        { q: "\\( -9 \\) の平方根", a: "±3i", exp: "「$-9$ の平方根」なので、$\\pm\\sqrt{-9}$ を変形して $\\pm3i$ となります。<br>2乗して $-9$ になる数は、$+3i$ と $-3i$ の2つあります。" },
+        { q: "\\( -8 \\) の平方根", a: "±2√2i", exp: "「$-8$ の平方根」なので、$\\pm\\sqrt{-8}$ と考えます。<br>$\\sqrt{-8} = 2\\sqrt{2}i$ なので、最終的な答えは $\\pm2\\sqrt{2}i$ です。$\\pm$、ルートの変形、$i$ の付与、すべてが必要です！" },
+        { q: "\\( -12 \\) の平方根", a: "±2√3i", exp: "「$-12$ の平方根」なので、$\\pm\\sqrt{-12}$ を考えます。<br>$\\sqrt{-12} = 2\\sqrt{3}i$ となるので、答えは $\\pm2\\sqrt{3}i$ です。" },
+        { q: "\\( -20 \\) の平方根", a: "±2√5i", exp: "いよいよ最終問題です！「$-20$ の平方根」なので、$\\pm\\sqrt{-20}$ と考えます。<br>$\\sqrt{-20} = 2\\sqrt{5}i$ と変形して、答えは $\\pm2\\sqrt{5}i$ となります。" }
+    ];
+
+    let currentIndex = 0;
+    let isChecked = false;
+    let currentInput = "";
+
+    const questionText = document.getElementById("question-text");
+    const answerDisplay = document.getElementById("answer-display");
+    const questionCard = document.getElementById("question-card");
+    const actionBtn = document.getElementById("action-btn");
+    const rightColumn = document.getElementById("quiz-right");
+    const currentIdxText = document.getElementById("current-idx");
+    const progressFill = document.getElementById("progress-fill");
+    
+    const quizLeft = document.getElementById("quiz-left");
+    const quizRight = document.getElementById("quiz-right");
+    const resultScreen = document.getElementById("result-screen");
+
+    function convertToTeX(str) {
+        if (!str) return "\\( \\quad \\)";
+        let tex = str;
+        tex = tex.replace(/±/g, '\\pm ');
+        tex = tex.replace(/－/g, '-');
+        tex = tex.replace(/√(\d+)/g, '\\sqrt{$1}');
+        tex = tex.replace(/√$/g, '\\sqrt{\\quad}');
+        return "\\( " + tex + " \\)";
+    }
+
+    function loadQuestion() {
+        isChecked = false;
+        currentInput = "";
+        answerDisplay.innerHTML = convertToTeX(currentInput);
+        
+        // 右カラムのスタイルと内容をリセット
+        rightColumn.className = "right-column";
+        rightColumn.innerHTML = `<div class="placeholder-text">まる付けボタンを押すと、<br>ここに判定結果とTeX解説が表示されます。</div>`;
+        
+        actionBtn.textContent = "まる付け";
+        actionBtn.style.backgroundColor = "var(--primary-color)";
+        
+        currentIdxText.textContent = currentIndex + 1;
+        progressFill.style.width = ((currentIndex) / problems.length) * 100 + "%";
+        questionText.textContent = problems[currentIndex].q;
+        
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            MathJax.typesetPromise([questionCard, answerDisplay]);
+        }
+    }
+
+    function pressKey(char) {
+        if (isChecked) return;
+        currentInput += char;
+        answerDisplay.innerHTML = convertToTeX(currentInput);
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            MathJax.typesetPromise([answerDisplay]);
+        }
+    }
+
+    function pressBackspace() {
+        if (isChecked) return;
+        currentInput = currentInput.slice(0, -1);
+        answerDisplay.innerHTML = convertToTeX(currentInput);
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            MathJax.typesetPromise([answerDisplay]);
+        }
+    }
+
+    function pressClear() {
+        if (isChecked) return;
+        currentInput = "";
+        answerDisplay.innerHTML = convertToTeX(currentInput);
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            MathJax.typesetPromise([answerDisplay]);
+        }
+    }
+
+    function checkAnswer() {
+        if (isChecked) {
+            currentIndex++;
+            if (currentIndex < problems.length) {
+                loadQuestion();
+            } else {
+                progressFill.style.width = "100%";
+                quizLeft.style.display = "none";
+                quizRight.style.display = "none";
+                resultScreen.style.display = "block";
+            }
+            return;
+        }
+
+        let normalizedUser = currentInput.trim().replace(/－/g, "-");
+        const correctAnswer = problems[currentIndex].a;
+        const isCorrect = (normalizedUser === correctAnswer);
+
+        // 判定に応じて右カラムの背景・枠線を変更
+        if (isCorrect) {
+            rightColumn.className = "right-column active-correct";
+            actionBtn.style.backgroundColor = "var(--success-color)";
+        } else {
+            rightColumn.className = "right-column active-incorrect";
+            actionBtn.style.backgroundColor = "var(--danger-color)";
+        }
+
+        // 右カラムに判定結果と解説を流し込む
+        let statusHtml = isCorrect 
+            ? `<div class="result-message" style="color: var(--success-color);">⭕ 正解！</div>`
+            : `<div class="result-message" style="color: var(--danger-color);">❌ 不正解（正解：${convertToTeX(correctAnswer)}）</div>`;
+
+        let expHtml = `
+            <div class="explanation-box">
+                <div class="explanation-title">💡 この問題の解説</div>
+                <p>${problems[currentIndex].exp}</p>
+            </div>
+        `;
+
+        rightColumn.innerHTML = statusHtml + expHtml;
+        actionBtn.textContent = "次へ進む";
+        isChecked = true;
+
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            MathJax.typesetPromise([rightColumn]);
+        }
+    }
+
+    function resetQuiz() {
+        currentIndex = 0;
+        quizLeft.style.display = "flex";
+        quizRight.style.display = "flex";
+        resultScreen.style.display = "none";
+        loadQuestion();
+    }
+
+    window.onload = function() {
+        loadQuestion();
+    };
+</script>
+
+</body>
+</html>
